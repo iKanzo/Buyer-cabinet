@@ -12,10 +12,10 @@ export function Invoice({ number, url, issued }: { number: string; url: string; 
     return () => { alive = false; };
   }, [url]);
   return (
-    <section className="panel" aria-labelledby="invoice-title">
+    <section className="invoice" aria-labelledby="invoice-title">
       <h2 id="invoice-title">Счёт</h2>
       {!issued ? <p>Счёт появится после подбора товаров.</p> : <>
-        <p>№ {number}</p>
+        <p className="doc-num">№ {number}</p>
         {state === 'ok' && <a className="button" href={url} download>Скачать счёт PDF</a>}
         {state === 'checking' && <p role="status">Проверяем файл…</p>}
         {state === 'missing' && <p role="alert">Файл счёта сейчас недоступен. Обновите страницу позже.</p>}
