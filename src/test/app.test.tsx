@@ -85,4 +85,21 @@ describe('кабинет', () => {
     expect(plain()).toContain('ничего не выбрано');
     expect(plain()).not.toContain('по позиции 2');
   });
+  it('оплата доступна только после фиксации, тексты и история согласованы', async () => {
+    stub('application/pdf'); render(<App />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Демо-режим' }));
+    const scenario = screen.getByLabelText('Сценарий заявки'), pay = screen.getByLabelText('Статус оплаты');
+    await user.selectOptions(scenario, 'partial_offer');
+    expect(pay).toBeDisabled();
+    await user.selectOptions(scenario, 'confirmed');
+    expect(plain()).toContain('зафиксировано условиями демо-сценария');
+    expect(plain()).not.toContain('Вы подтвердили');
+    await user.selectOptions(pay, 'paid');
+    expect(plain()).toContain('Оплата отмечена (демо)');
+    expect(plain()).not.toContain('в указанные сроки после оплаты');
+    await user.selectOptions(scenario, 'matching');
+    expect(pay).toHaveValue('unpaid');
+    expect(pay).toBeDisabled();
+  });
 });

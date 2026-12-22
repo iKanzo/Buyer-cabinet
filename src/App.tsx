@@ -62,7 +62,7 @@ export default function App() {
     setApproval(next === 'confirmed' ? fixedApproval(order.items) : emptyApproval);
     if (dirty) notify('Сценарий изменён: решения и история сброшены.');
     else setMessage(null);
-    if (!SCENARIOS.find((s) => s.status === next)?.payments.includes(payment)) setPayment('unpaid');
+    setPayment('unpaid');
   };
   const enabled = scenario.offers && status !== 'confirmed' && !approval.confirmed;
   const choice = summarizeApproval(items, approval);
@@ -87,7 +87,8 @@ export default function App() {
   const action = approval.confirmed ? 'Решение зафиксировано (демо).'
     : !enabled ? STATUS[status].action
     : status === 'awaiting_customer' ? 'Нужно ваше решение по предложению.'
-    : 'Подобранные позиции уже можно согласовать.';
+    : 'Можно частично согласовать готовые позиции, пока идёт подбор.';
+  const nextStep = payment === 'paid' ? 'Оплата отмечена (демо). Отгрузка подтверждённых позиций в указанные сроки.' : STATUS[status].next;
   return (
     <>
       <header className="top">
@@ -99,10 +100,11 @@ export default function App() {
             </select>
           </label>
           <label>Статус оплаты
-            <select value={payment} disabled={scenario.payments.length < 2} onChange={(e) => setPayment(e.target.value === 'paid' ? 'paid' : 'unpaid')}>
+            <select value={payment} disabled={!approval.confirmed} aria-describedby={approval.confirmed ? undefined : 'pay-hint'} onChange={(e) => setPayment(e.target.value === 'paid' ? 'paid' : 'unpaid')}>
               <option value="unpaid">Не оплачено</option><option value="paid">Оплачено</option>
             </select>
           </label>
+          {!approval.confirmed && <small id="pay-hint">«Оплачено» доступно после подтверждения выбора.</small>}
           <button type="button" className="reset" onClick={reset}>Сбросить демонстрацию</button>
         </DemoMenu>
       </header>
@@ -110,7 +112,7 @@ export default function App() {
         <div className="hero">
           <div className="wrap">
             <h1>Заявка <span>№{order.number}</span></h1>
-            <StatusPanel status={status} items={items} matched={sum.matched} action={action} canDecide={enabled} />
+            <StatusPanel status={status} items={items} matched={sum.matched} action={action} next={nextStep} canDecide={enabled} />
             <section className="money" aria-labelledby="sum-title">
               <h2 id="sum-title">Предварительная стоимость подобранных позиций</h2>
               <p className="amount">{sum.amount === null ? 'Пока не рассчитана' : formatMoney(sum.amount)}</p>
@@ -124,7 +126,7 @@ export default function App() {
           <Progress status={status} />
           <Positions items={items} approval={approval} enabled={enabled} onDecide={decide} />
           <ApprovalPanel sum={choice} confirmed={approval.confirmed} enabled={enabled} onReview={() => (choice.amount === null ? notify('Нельзя подтвердить пустой выбор: примите хотя бы одну позицию.', true) : setReview(true))} />
-          <ActivityTimeline status={status} events={approval.events} />
+          <ActivityTimeline status={status} events={approval.events} preset={approval.confirmed && approval.events.length === 0} />
           <div className="documents" id="documents">
             <Invoice number={order.invoice.number} url={order.invoice.url} issued={scenario.invoice} />
             <section className="payer" aria-labelledby="payer-title">

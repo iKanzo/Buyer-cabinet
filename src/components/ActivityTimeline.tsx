@@ -8,9 +8,9 @@ const describe = (e: BuyerEvent): string => {
   return `Вы ${what} по позиции ${e.id}`;
 };
 
-export function ActivityTimeline({ status, events }: { status: ProcessStatus; events: BuyerEvent[] }) {
+export function ActivityTimeline({ status, events, preset }: { status: ProcessStatus; events: BuyerEvent[]; preset: boolean }) {
   const step = STATUS[status].step;
-  const system = ['Заявка получена', ...(step > 0 ? ['Начат подбор товаров', 'Предложения по подобранным позициям доступны вам'] : [])];
+  const system = ['Заявка получена', ...(step > 0 ? ['Начат подбор товаров', 'Предложения по подобранным позициям доступны вам'] : []), ...(preset ? ['Решение зафиксировано условиями демо-сценария'] : [])];
   const entries = [
     ...system.map((text) => ({ text, kind: 'system' })),
     ...events.map((e) => ({ text: describe(e), kind: e.type === 'confirmed' ? 'buyer confirm' : 'buyer' })),

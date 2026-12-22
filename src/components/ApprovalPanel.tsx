@@ -8,6 +8,7 @@ export function ApprovalPanel({ sum, confirmed, enabled, onReview }: Props) {
     <section className="approval" id="approval" aria-labelledby="approval-title">
       <div>
         <h2 id="approval-title" tabIndex={-1}>{confirmed ? 'Решение зафиксировано (демо)' : 'Ваше решение'}</h2>
+        {enabled && sum.waiting.length > 0 && <p>Частичное согласование: только готовые позиции.</p>}
         {!enabled && !confirmed ? <p>Согласование станет доступно, когда появятся предложения.</p> : <>
           <dl className="counts">
             {([['Подобрано', sum.matched], ['Принято', sum.accepted.length], ['Отклонено', sum.rejected.length], ['Без решения', sum.undecided], ['Ждут подбора', sum.waiting.length]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}

@@ -2,16 +2,16 @@ import { STATUS, STEPS } from '../domain/status';
 import type { Item, ProcessStatus } from '../domain/types';
 
 const HINTS = ['Список товаров у нас', 'Ищем товары поставщиков', 'Цены и сроки', 'Согласование с вами', 'Заказ зафиксирован'];
-interface Props { status: ProcessStatus; items: Item[]; matched: number; action: string; canDecide: boolean }
+interface Props { status: ProcessStatus; items: Item[]; matched: number; action: string; next: string; canDecide: boolean }
 
-export function StatusPanel({ status, items, matched, action, canDecide }: Props) {
+export function StatusPanel({ status, items, matched, action, next, canDecide }: Props) {
   const s = STATUS[status];
   return (
     <section key={status} className="status" aria-labelledby="status-title">
       <h2 id="status-title">{s.title}</h2>
       <p className="lead">{s.now}</p>
       <div className={`action ${canDecide ? 'required' : ''}`}>
-        <p><b>{action}</b><span>{s.next}</span></p>
+        <p><b>{action}</b><span>{next}</span></p>
         {canDecide && <a className="button" href="#items-title">Выбрать позиции</a>}
       </div>
       <p className="count"><strong>{matched} из {items.length}</strong> позиций подобрано</p>
