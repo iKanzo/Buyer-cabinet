@@ -2,17 +2,17 @@ import { STATUS, STEPS } from '../domain/status';
 import type { Item, ProcessStatus } from '../domain/types';
 
 const HINTS = ['Список товаров у нас', 'Ищем товары поставщиков', 'Цены и сроки', 'Согласование с вами', 'Заказ зафиксирован'];
-interface Props { status: ProcessStatus; items: Item[]; matched: number; onConfirm: () => void }
+interface Props { status: ProcessStatus; items: Item[]; matched: number; action: string; canDecide: boolean }
 
-export function StatusPanel({ status, items, matched, onConfirm }: Props) {
+export function StatusPanel({ status, items, matched, action, canDecide }: Props) {
   const s = STATUS[status];
   return (
     <section key={status} className="status" aria-labelledby="status-title">
       <h2 id="status-title">{s.title}</h2>
       <p className="lead">{s.now}</p>
-      <div className={`action ${status === 'awaiting_customer' ? 'required' : ''}`}>
-        <p><b>{status === 'awaiting_customer' ? 'Нужно ваше решение. ' : ''}{s.action}</b><span>{s.next}</span></p>
-        {status === 'awaiting_customer' && <button className="button" onClick={onConfirm}>Подтвердить {matched} позиций (демо)</button>}
+      <div className={`action ${canDecide ? 'required' : ''}`}>
+        <p><b>{action}</b><span>{s.next}</span></p>
+        {canDecide && <a className="button" href="#items-title">Выбрать позиции</a>}
       </div>
       <p className="count"><strong>{matched} из {items.length}</strong> позиций подобрано</p>
       <nav className="map" aria-label="Карта позиций">

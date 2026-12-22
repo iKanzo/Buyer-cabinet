@@ -20,7 +20,7 @@ export function Invoice({ number, url, issued }: { number: string; url: string; 
         {state === 'checking' && <p role="status">Проверяем файл…</p>}
         {state === 'missing' && <p role="alert">Файл счёта сейчас недоступен. Обновите страницу позже.</p>}
       </>}
-      <p className="note">Учебный документ. Не предназначен для оплаты.</p>
+      <p className="note">Счёт не пересчитывается по вашему демо-решению. Учебный документ. Не предназначен для оплаты.</p>
     </section>
   );
 }

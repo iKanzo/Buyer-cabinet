@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityTimeline } from './components/ActivityTimeline';
+import { ApprovalDialog } from './components/ApprovalDialog';
+import { ApprovalPanel } from './components/ApprovalPanel';
+import { Toast, type Message } from './components/Toast';
+import { applyApproval, emptyApproval, fixedApproval, summarizeApproval, type ApprovalAction, type Decision } from './domain/approval';
+import { canTransition, STATUS } from './domain/status';
 import { Invoice } from './components/Invoice';
 import { Positions } from './components/Positions';
 import { Progress, StatusPanel } from './components/StatusPanel';
@@ -42,14 +48,46 @@ function DemoMenu({ children }: { children: React.ReactNode }) {
 export default function App() {
   const [status, setStatus] = useState<ProcessStatus>('matching');
   const [payment, setPayment] = useState<PaymentStatus>(order.paymentStatus);
-  const [notice, setNotice] = useState('');
+  const [approval, setApproval] = useState(emptyApproval);
+  const [review, setReview] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+  const notify = (text: string, error = false) => setMessage((m) => ({ key: (m?.key ?? 0) + 1, text, error }));
+  const closeToast = useCallback(() => setMessage(null), []);
   const scenario = SCENARIOS.find((s) => s.status === status) ?? SCENARIOS[1];
   const items = scenarioItems(scenario, order.items);
   const sum = summarize(items);
   const choose = (next: ProcessStatus) => {
-    setStatus(next); setNotice('');
+    const dirty = approval.events.length > 0;
+    setStatus(next); setReview(false);
+    setApproval(next === 'confirmed' ? fixedApproval(order.items) : emptyApproval);
+    if (dirty) notify('Сценарий изменён: решения и история сброшены.');
+    else setMessage(null);
     if (!SCENARIOS.find((s) => s.status === next)?.payments.includes(payment)) setPayment('unpaid');
   };
+  const enabled = scenario.offers && status !== 'confirmed' && !approval.confirmed;
+  const choice = summarizeApproval(items, approval);
+  const dispatch = (action: ApprovalAction) => {
+    const next = applyApproval(items, approval, action);
+    if (next === approval) { notify('Действие недоступно.', true); return false; }
+    setApproval(next);
+    return true;
+  };
+  const decide = (id: number, decision: Decision | null) => {
+    const changed = approval.decisions[id] !== undefined;
+    if (dispatch({ type: 'decide', id, decision })) notify(changed ? `Решение по позиции ${id} изменено.` : `Позиция ${id} ${decision === 'accepted' ? 'принята' : 'отклонена'}.`);
+  };
+  const confirm = () => {
+    if (!dispatch({ type: 'confirm' })) return;
+    setReview(false);
+    if (canTransition(status, 'confirmed', items)) setStatus('confirmed');
+    notify('Выбор подтверждён (демо). Данные никуда не отправлены.');
+    setTimeout(() => document.getElementById('approval-title')?.focus(), 0);
+  };
+  const reset = () => { choose('matching'); setPayment(order.paymentStatus); notify('Демонстрация сброшена.'); };
+  const action = approval.confirmed ? 'Решение зафиксировано (демо).'
+    : !enabled ? STATUS[status].action
+    : status === 'awaiting_customer' ? 'Нужно ваше решение по предложению.'
+    : 'Подобранные позиции уже можно согласовать.';
   return (
     <>
       <header className="top">
@@ -65,14 +103,14 @@ export default function App() {
               <option value="unpaid">Не оплачено</option><option value="paid">Оплачено</option>
             </select>
           </label>
+          <button type="button" className="reset" onClick={reset}>Сбросить демонстрацию</button>
         </DemoMenu>
       </header>
       <main>
         <div className="hero">
           <div className="wrap">
             <h1>Заявка <span>№{order.number}</span></h1>
-            <p role="status" className="notice">{notice}</p>
-            <StatusPanel status={status} items={items} matched={sum.matched} onConfirm={() => { choose('confirmed'); setNotice('Демонстрация: заказ показан как подтверждённый. Данные никуда не отправлялись.'); }} />
+            <StatusPanel status={status} items={items} matched={sum.matched} action={action} canDecide={enabled} />
             <section className="money" aria-labelledby="sum-title">
               <h2 id="sum-title">Предварительная стоимость подобранных позиций</h2>
               <p className="amount">{sum.amount === null ? 'Пока не рассчитана' : formatMoney(sum.amount)}</p>
@@ -84,7 +122,9 @@ export default function App() {
         </div>
         <div className="wrap">
           <Progress status={status} />
-          <Positions items={items} />
+          <Positions items={items} approval={approval} enabled={enabled} onDecide={decide} />
+          <ApprovalPanel sum={choice} confirmed={approval.confirmed} enabled={enabled} onReview={() => (choice.amount === null ? notify('Нельзя подтвердить пустой выбор: примите хотя бы одну позицию.', true) : setReview(true))} />
+          <ActivityTimeline status={status} events={approval.events} />
           <div className="documents" id="documents">
             <Invoice number={order.invoice.number} url={order.invoice.url} issued={scenario.invoice} />
             <section className="payer" aria-labelledby="payer-title">
@@ -97,7 +137,9 @@ export default function App() {
           </div>
         </div>
       </main>
-      <a className="dock" href="#documents"><span>Предварительно<b>{sum.amount === null ? 'не рассчитано' : formatMoney(sum.amount)}</b></span><span>К счёту</span></a>
+      <a className="dock" href="#approval"><span>Принято: {choice.accepted.length} из {choice.matched}<b>{choice.amount === null ? 'ничего не выбрано' : formatMoney(choice.amount)}</b></span><span>К решению</span></a>
+      {review && <ApprovalDialog sum={choice} onClose={() => setReview(false)} onConfirm={confirm} />}
+      <Toast key={message?.key} message={message} onClose={closeToast} />
     </>
   );
 }
