@@ -11,12 +11,25 @@ const describe = (e: BuyerEvent): string => {
 export function ActivityTimeline({ status, events }: { status: ProcessStatus; events: BuyerEvent[] }) {
   const step = STATUS[status].step;
   const system = ['Заявка получена', ...(step > 0 ? ['Начат подбор товаров', 'Предложения по подобранным позициям доступны вам'] : [])];
+  const entries = [
+    ...system.map((text) => ({ text, kind: 'system' })),
+    ...events.map((e) => ({ text: describe(e), kind: e.type === 'confirmed' ? 'buyer confirm' : 'buyer' })),
+  ];
   return (
     <section className="history" aria-labelledby="history-title">
       <h2 id="history-title">История заявки</h2>
+      <p className="history-note">Этапы обработки заявки и ваши действия по порядку.</p>
       <ol>
-        {system.map((t) => <li key={t}>{t}</li>)}
-        {events.map((e, n) => <li key={n} className="mine">{describe(e)}</li>)}
+        {entries.map(({ text, kind }, n) => {
+          const latest = n === entries.length - 1;
+          const group = n === 0 ? 'Обработка заявки' : n === system.length ? 'Ваши действия' : null;
+          return (
+            <li key={n} className={`event ${kind} ${latest ? 'latest' : ''}`} aria-current={latest ? 'true' : undefined}>
+              {group && <span className="event-group">{group}</span>}
+              <span className="event-text">{text}{latest && <small>Последнее событие</small>}</span>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

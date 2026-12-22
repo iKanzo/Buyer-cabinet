@@ -52,7 +52,15 @@ ol{padding:0;list-style:none}
 .position.accepted{box-shadow:inset 5px 0 #1f6e46}.position.rejected{box-shadow:inset 5px 0 #9c2f2f;background:#f8eeee}.rejected .price strong{text-decoration:line-through}
 .approval{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;margin-top:32px;padding:28px;background:#fff;border:2px solid var(--ink);scroll-margin:16px}
 .counts{display:flex;flex-wrap:wrap;gap:16px 32px;margin:20px 0 0}.counts dd{font-size:28px;font-weight:600}.total strong{display:block;font-size:32px;margin:4px 0 8px}.total .button{margin-top:12px}.button[aria-disabled=true]{background:var(--muted)}
-.history{margin-top:40px}.history ol{margin:12px 0;max-height:280px;overflow:auto}.history li{padding:6px 0 6px 16px;border-left:2px solid var(--line);font-size:14px}.history li.mine{border-color:var(--blue)}
+.history{margin-top:40px;max-width:640px}.history-note{margin-top:4px;font-size:14px;color:var(--muted)}.history ol{margin:16px 0 0}
+.event{font-size:14px;line-height:20px}.event-group{display:block;padding:0 0 8px 32px;font-size:12px;font-weight:600;color:var(--muted)}
+.event-text{display:block;position:relative;padding:0 0 14px 32px}
+.event-text::before{content:'';position:absolute;z-index:1;left:3px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--muted)}
+.event:not(:last-child) .event-text::after{content:'';position:absolute;left:7px;top:10px;bottom:-10px;width:2px;background:var(--line)}
+.event:has(+.event .event-group) .event-text{padding-bottom:20px}.event:has(+.event .event-group) .event-text::after{bottom:-38px}
+.event.buyer .event-text::before{background:var(--blue);border-color:var(--blue)}
+.event.confirm .event-text{font-weight:600}.event.confirm .event-text::before{content:'✓';left:0;top:2px;width:16px;height:16px;color:#fff;font:700 10px/12px sans-serif;text-align:center}
+.event.latest .event-text{font-weight:600;padding-bottom:0}.event.latest .event-text::before{box-shadow:0 0 0 4px #1d55c42e}.event small{font-weight:400}
 dialog{width:min(560px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:24px;border:0;border-radius:10px;color:var(--ink)}dialog::backdrop{background:#112a3299}dialog p{margin:8px 0}.dialog-sum{font-size:22px}
 .buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.button.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .toasts{position:fixed;top:12px;right:12px;left:12px;z-index:30;display:flex;justify-content:flex-end;pointer-events:none}

@@ -56,6 +56,8 @@ describe('кабинет', () => {
     stub('application/pdf'); render(<App />);
     const user = userEvent.setup();
     const click = (name: string) => user.click(screen.getByRole('button', { name }));
+    const last = () => document.querySelector('.history .latest');
+    expect(last()).toHaveClass('system');
     await click('Проверить и подтвердить');
     expect(screen.getByRole('alert')).toHaveTextContent('пустой выбор');
     await click('Закрыть уведомление');
@@ -75,8 +77,11 @@ describe('кабинет', () => {
     expect(screen.getByRole('heading', { name: 'Решение зафиксировано (демо)' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /позицию/ })).toBeNull();
     expect(screen.getByRole('heading', { name: 'Подбираем товары' })).toBeInTheDocument();
+    expect(last()).toHaveClass('buyer', 'confirm');
     await click('Демо-режим');
     await click('Сбросить демонстрацию');
+    expect(document.querySelectorAll('.history .buyer')).toHaveLength(0);
+    expect(last()).toHaveClass('system');
     expect(plain()).toContain('ничего не выбрано');
     expect(plain()).not.toContain('по позиции 2');
   });
