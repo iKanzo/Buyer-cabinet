@@ -1,3 +1,4 @@
+import { matchedTotal } from './calc';
 import type { Item, MatchedItem } from './types';
 
 export type Decision = 'accepted' | 'rejected';
@@ -16,7 +17,7 @@ export function summarizeApproval(items: Item[], { decisions }: Approval) {
     matched: matched.length, accepted, rejected,
     undecided: matched.length - accepted.length - rejected.length,
     waiting: items.filter((i) => i.status === 'pending'),
-    amount: accepted.length ? accepted.reduce((sum, i) => sum + i.lineTotalKopecks, 0) : null,
+    amount: accepted.length ? matchedTotal(accepted) : null,
   };
 }
 
