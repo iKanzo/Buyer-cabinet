@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Invoice } from './components/Invoice';
 import { Positions } from './components/Positions';
 import { Progress, StatusPanel } from './components/StatusPanel';
@@ -10,6 +10,34 @@ import type { PaymentStatus, ProcessStatus } from './domain/types';
 import { formatMoney } from './utils/currency';
 
 const order = parseOrder(raw);
+
+function DemoMenu({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const restore = () => toggle.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); restore(); } };
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target instanceof Node) || root.current?.contains(e.target)) return;
+      const active = document.activeElement;
+      if (active === document.body || root.current?.contains(active)) restore();
+      setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
+  }, [open]);
+  return (
+    <div className="demo" ref={root} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <button ref={toggle} type="button" className="demo-toggle" aria-expanded={open} aria-controls="demo-panel" onClick={(e) => { e.currentTarget.focus(); setOpen(!open); }}>
+        <span className="dot" aria-hidden="true" />Демо-режим
+      </button>
+      <div id="demo-panel" className="demo-panel" role="group" aria-label="Демонстрационные настройки" hidden={!open}>{children}</div>
+    </div>
+  );
+}
 
 export default function App() {
   const [status, setStatus] = useState<ProcessStatus>('matching');
@@ -26,18 +54,18 @@ export default function App() {
     <>
       <header className="top">
         <span className="brand">Кабинет покупателя<small>{order.payer.name}</small></span>
-        <div className="demo" role="group" aria-label="Демонстрационные настройки">
-          <label>Демо: сценарий
+        <DemoMenu>
+          <label>Сценарий заявки
             <select value={status} onChange={(e) => { const s = SCENARIOS.find((x) => x.status === e.target.value); if (s) choose(s.status); }}>
               {SCENARIOS.map((s) => <option key={s.status} value={s.status}>{s.label}</option>)}
             </select>
           </label>
-          <label>Демо: оплата
+          <label>Статус оплаты
             <select value={payment} disabled={scenario.payments.length < 2} onChange={(e) => setPayment(e.target.value === 'paid' ? 'paid' : 'unpaid')}>
               <option value="unpaid">Не оплачено</option><option value="paid">Оплачено</option>
             </select>
           </label>
-        </div>
+        </DemoMenu>
       </header>
       <main>
         <div className="hero">

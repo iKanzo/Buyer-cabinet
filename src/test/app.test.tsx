@@ -24,16 +24,30 @@ describe('кабинет', () => {
   });
   it('демо-подтверждение не меняет оплату, исходные данные восстанавливаются', async () => {
     stub('application/pdf'); render(<App />);
-    const user = userEvent.setup(), select = screen.getByLabelText('Демо: сценарий');
+    const user = userEvent.setup(), toggle = screen.getByRole('button', { name: 'Демо-режим' });
+    await user.click(toggle);
+    const select = screen.getByLabelText('Сценарий заявки');
     await user.selectOptions(select, 'awaiting_customer');
     await user.click(screen.getByRole('button', { name: /Подтвердить 9/ }));
+    await user.click(toggle);
     expect(screen.getByRole('heading', { name: 'Заказ подтверждён' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Демо: оплата')).toHaveValue('unpaid');
-    await user.selectOptions(screen.getByLabelText('Демо: оплата'), 'paid');
+    expect(screen.getByLabelText('Статус оплаты')).toHaveValue('unpaid');
+    await user.selectOptions(screen.getByLabelText('Статус оплаты'), 'paid');
     expect(select).toHaveValue('confirmed');
     await user.selectOptions(select, 'received');
     expect(plain()).toContain('0 из 10');
     await user.selectOptions(select, 'matching');
     expect(plain()).toContain('131 786,00 ₽');
+  });
+  it('панель демо-режима закрывается по Escape и возвращает фокус', async () => {
+    stub('application/pdf'); render(<App />);
+    const user = userEvent.setup(), toggle = screen.getByRole('button', { name: 'Демо-режим' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    await user.tab();
+    expect(screen.getByLabelText('Сценарий заявки')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
   });
 });
